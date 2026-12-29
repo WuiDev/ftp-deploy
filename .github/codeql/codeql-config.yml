@@ -1,0 +1,3 @@
+# dist/ is the generated bundle (sources plus third-party code): the sources are analysed instead.
+paths-ignore:
+  - dist
