@@ -1,0 +1,38 @@
+{
+  "name": "ftp-deploy",
+  "version": "0.1.0",
+  "description": "GitHub Action that deploys a folder to an FTP/FTPS server, safely and incrementally.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "WuiDev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WuiDev/ftp-deploy.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "all": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@actions/core": "3.0.1",
+    "basic-ftp": "6.2.8",
+    "picomatch": "4.0.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24.19.5",
+    "@types/picomatch": "4.0.3",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

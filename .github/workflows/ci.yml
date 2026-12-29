@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types, unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+        if: matrix.os == 'ubuntu-latest'
+      - run: npm run typecheck
+      - run: npm test
+
+  dist:
+    name: dist/ is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Fail if the committed bundle differs from the sources
+        run: |
+          if ! git diff --exit-code -- dist/; then
+            echo "::error::dist/ is out of date. Run 'npm run build' and commit the result."
+            exit 1
+          fi
+
+  integration:
+    name: Integration tests (real FTP server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: ./scripts/ftp-test-server.sh start
+      - run: npm run test:integration
+
+  action:
+    name: End-to-end (the action as users run it)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/ftp-test-server.sh start
+      - name: Prepare a site and expose the test certificate
+        run: |
+          mkdir -p site/css
+          echo '<h1>hello</h1>' > site/index.html
+          echo 'body{}' > site/css/site.css
+          {
+            echo 'TEST_CA<<EOF_CA'
+            cat .tmp/ftp-server/cert.pem
+            echo 'EOF_CA'
+          } >> "$GITHUB_ENV"
+
+      - name: First deployment
+        id: first
+        uses: ./
+        with:
+          server: localhost
+          port: 2121
+          username: deploy
+          password: deploy-password
+          local-dir: ./site/
+          server-dir: e2e/
+          tls-ca: ${{ env.TEST_CA }}
+
+      - name: Change the site
+        run: |
+          echo '<h1>hello again</h1>' > site/index.html
+          rm -r site/css
+          echo 'new' > site/new.txt
+
+      - name: Second deployment
+        id: second
+        uses: ./
+        with:
+          server: localhost
+          port: 2121
+          username: deploy
+          password: deploy-password
+          local-dir: ./site/
+          server-dir: e2e/
+          tls-ca: ${{ env.TEST_CA }}
+
+      - name: Third deployment (nothing to do)
+        id: third
+        uses: ./
+        with:
+          server: localhost
+          port: 2121
+          username: deploy
+          password: deploy-password
+          local-dir: ./site/
+          server-dir: e2e/
+          tls-ca: ${{ env.TEST_CA }}
+
+      - name: Check outputs and server content
+        env:
+          FIRST: ${{ toJSON(steps.first.outputs) }}
+          SECOND: ${{ toJSON(steps.second.outputs) }}
+          THIRD: ${{ toJSON(steps.third.outputs) }}
+        run: |
+          set -euo pipefail
+          echo "$FIRST" "$SECOND" "$THIRD"
+          test "$(jq -r '."first-deploy" + " " + .uploaded + " " + .deleted' <<<"$FIRST")" = "true 2 0"
+          test "$(jq -r '.changed + " " + .uploaded + " " + .deleted' <<<"$SECOND")" = "true 2 1"
+          test "$(jq -r '.changed + " " + .uploaded + " " + .unchanged' <<<"$THIRD")" = "false 0 2"
+          fetch() { curl -sS --fail --ssl-reqd --cacert .tmp/ftp-server/cert.pem -u deploy:deploy-password "ftp://localhost:2121/e2e/$1"; }
+          test "$(fetch index.html)" = "<h1>hello again</h1>"
+          test "$(fetch new.txt)" = "new"
+          if fetch css/site.css >/dev/null 2>&1; then echo "css/site.css should be gone"; exit 1; fi

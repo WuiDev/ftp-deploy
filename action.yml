@@ -1,0 +1,93 @@
+name: "WuiDev FTP Deploy"
+description: "Deploy a folder to an FTP/FTPS server: incremental, TLS-verified, and safe on servers that already hold files."
+author: "WuiDev"
+branding:
+  icon: "upload-cloud"
+  color: "purple"
+
+inputs:
+  server:
+    description: "FTP server host name or IP address."
+    required: true
+  username:
+    description: "FTP user name."
+    required: true
+  password:
+    description: "FTP password. Always pass it from a secret."
+    required: true
+  port:
+    description: "Server port. Defaults to 21, or 990 with protocol ftps-implicit."
+    required: false
+  protocol:
+    description: "ftps (explicit TLS, default), ftps-implicit, or ftp (unencrypted, discouraged)."
+    required: false
+    default: "ftps"
+  local-dir:
+    description: "Folder to deploy, relative to the workspace."
+    required: false
+    default: "./"
+  server-dir:
+    description: "Destination folder on the server. Created if missing."
+    required: false
+    default: "./"
+  exclude:
+    description: "Glob patterns to leave out, one per line, relative to local-dir. Replaces the default list."
+    required: false
+    default: |
+      **/.git*
+      **/.git*/**
+      **/node_modules/**
+      **/.DS_Store
+  delete:
+    description: "Delete from the server the files deployed by a previous run that are gone from local-dir. Files the action never deployed are never deleted."
+    required: false
+    default: "true"
+  dry-run:
+    description: "Only report what would be uploaded and deleted."
+    required: false
+    default: "false"
+  force:
+    description: "Upload every file again, even when unchanged."
+    required: false
+    default: "false"
+  state-file:
+    description: "Name of the file, stored in server-dir, that records what was deployed."
+    required: false
+    default: ".ht-ftp-deploy-state.json"
+  state-key:
+    description: "Optional secret used to encrypt the state file, so that it reveals nothing if it can be downloaded."
+    required: false
+  tls-verify:
+    description: "Verify the server TLS certificate. Disabling it is rarely the right fix: see tls-servername and tls-ca."
+    required: false
+    default: "true"
+  tls-servername:
+    description: "Host name the server certificate is issued for, when it differs from server."
+    required: false
+  tls-ca:
+    description: "Extra trusted certificates in PEM format: missing intermediates, or a self-signed certificate. Added to the default trust store."
+    required: false
+  timeout:
+    description: "Seconds without any network activity before a connection is considered lost."
+    required: false
+    default: "30"
+  retries:
+    description: "How many times to reconnect and retry after a dropped connection or a transient server error."
+    required: false
+    default: "3"
+
+outputs:
+  changed:
+    description: "true if anything was (or, in a dry run, would be) uploaded or deleted."
+  first-deploy:
+    description: "true if no deployment state was found on the server."
+  uploaded:
+    description: "Number of files uploaded."
+  deleted:
+    description: "Number of files deleted."
+  unchanged:
+    description: "Number of files already up to date."
+
+runs:
+  using: "node24"
+  main: "dist/index.cjs"
