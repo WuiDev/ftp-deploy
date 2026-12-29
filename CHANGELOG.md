@@ -3,6 +3,10 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.1
+
+- Clearer error and documentation when `tls-ca` is missing part of the certificate chain.
+
 ## 0.1.0
 
 First public version.

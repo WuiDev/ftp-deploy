@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: WuiDev/ftp-deploy@v0.1.0
+      - uses: WuiDev/ftp-deploy@v0.1.1
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
@@ -142,14 +142,23 @@ tls-servername: server42.host.net
 tls-ca: ${{ vars.FTP_INTERMEDIATE_CA }}
 ```
 
-To find the missing intermediate, read the "CA Issuers" address from the server certificate and
+`tls-ca` must hold **every** certificate missing between the server certificate and a root that
+Node.js already trusts: usually one intermediate, sometimes also a cross-signed root. If the error
+becomes `unable to get issuer certificate`, one more certificate is missing: repeat the step below
+on the certificate you just added.
+
+To find a missing certificate, read the "CA Issuers" address from the certificate below it and
 download it:
 
 ```sh
 openssl s_client -connect ftp.example.com:21 -starttls ftp </dev/null 2>/dev/null \
   | openssl x509 -noout -text | grep 'CA Issuers'
-curl -s http://…/intermediate.crt | openssl x509 -inform DER -outform PEM
+curl -s http://…/issuer.crt | openssl x509 -inform DER -outform PEM > issuer.pem
+openssl x509 -in issuer.pem -noout -text | grep 'CA Issuers'   # next one up, if any
 ```
+
+Certificate authorities such as Let's Encrypt issue from several intermediates and may switch
+at any renewal: add all the intermediates of the same family to stay ahead of it.
 
 Certificates are public: a repository _variable_ is fine, it does not need to be a secret.
 `tls-ca` also accepts a self-signed certificate, for a NAS or a development server.
@@ -177,7 +186,7 @@ meant to be unlisted.
   version, and let Dependabot propose updates:
 
   ```yaml
-  - uses: WuiDev/ftp-deploy@<full commit SHA> # v0.1.0
+  - uses: WuiDev/ftp-deploy@<full commit SHA> # v0.1.1
   ```
 
 - The bundle in `dist/` is checked in CI to be exactly what the sources build, and each release

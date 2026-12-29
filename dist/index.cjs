@@ -24492,9 +24492,13 @@ function explain(error2) {
     return `${message}
 The server certificate is valid for another host name than the one in "server". Set "tls-servername" to the name the certificate is issued for (shown above), or use that name as "server".`;
   }
-  if (code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" || code === "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" || code === "UNABLE_TO_GET_ISSUER_CERT") {
+  if (code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" || code === "UNABLE_TO_GET_ISSUER_CERT_LOCALLY") {
     return `${message}
 The server did not send its full certificate chain. Put the missing intermediate certificate(s), in PEM format, in the "tls-ca" input.`;
+  }
+  if (code === "UNABLE_TO_GET_ISSUER_CERT") {
+    return `${message}
+The certificate chain is still incomplete: "tls-ca" must contain every certificate between the server certificate and a root that Node.js trusts. Add the issuer of the last certificate you provided (often a cross-signed root).`;
   }
   if (code === "DEPTH_ZERO_SELF_SIGNED_CERT" || code === "SELF_SIGNED_CERT_IN_CHAIN") {
     return `${message}
