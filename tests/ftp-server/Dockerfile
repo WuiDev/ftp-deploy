@@ -1,5 +1,5 @@
 # Throwaway FTP server for the integration tests: pure-ftpd, the server most shared hosts run.
-FROM alpine:3.22
+FROM alpine:3.25
 RUN apk add --no-cache pure-ftpd \
  && adduser -D -h /home/deploy deploy \
  && echo "deploy:deploy-password" | chpasswd
