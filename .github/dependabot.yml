@@ -17,6 +17,10 @@ updates:
       time: "08:00"
       timezone: "Europe/Paris"
     assignees: ["tripple-v"]
+    ignore:
+      # Types must match the Node.js version the action runs on (see action.yml).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       development:
         dependency-type: "development"
