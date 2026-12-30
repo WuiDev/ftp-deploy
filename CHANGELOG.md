@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.0
+
+First stable release. No functional change since 0.1.1: the inputs, the outputs and the format of
+the state file are now covered by semantic versioning, and `v1` follows the latest 1.x release.
+
 ## 0.1.1
 
 - Clearer error and documentation when `tls-ca` is missing part of the certificate chain.

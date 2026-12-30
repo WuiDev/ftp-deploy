@@ -17,9 +17,6 @@ that only speaks FTP.
 - **Predictable.** A dry-run mode, a job summary listing every change, and outputs you can use
   in later steps.
 
-> [!NOTE]
-> Version 0.x: the inputs may still change before 1.0. Pin an exact version.
-
 ## Usage
 
 ```yaml
@@ -34,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: WuiDev/ftp-deploy@v0.1.1
+      - uses: WuiDev/ftp-deploy@v1
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
@@ -186,7 +183,7 @@ meant to be unlisted.
   version, and let Dependabot propose updates:
 
   ```yaml
-  - uses: WuiDev/ftp-deploy@<full commit SHA> # v0.1.1
+  - uses: WuiDev/ftp-deploy@<full commit SHA> # v1.0.0
   ```
 
 - The bundle in `dist/` is checked in CI to be exactly what the sources build, and each release
